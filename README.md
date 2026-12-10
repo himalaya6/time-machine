@@ -18,7 +18,7 @@ Built at Supabase Builder Day, Toronto, 10 December 2026.
 1. Add a few to-dos (attach a photo to one) and check one off.
 2. Click **Let the AI agent tidy up**. The "agent" deletes finished items (and their photos) and rewrites every title.
 3. Click **Undo**. Rows and photos come back exactly as they were.
-4. Drag the **Timeline** slider to any point in history. It tells you how many to-dos would change, and **Rewind** takes the board back there.
+4. Drag the white line on the **to-dos over time** chart to any time and date. It tells you how many to-dos would change, and **Go back to this moment** takes the board back there.
 
 ## How it works (all Supabase)
 | Piece | Supabase feature |
