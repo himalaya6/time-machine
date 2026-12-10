@@ -59,7 +59,7 @@ input[type=checkbox] { accent-color: #3ecf8e; width: 18px; height: 18px; }
 #app .card { margin: 0; }
 #join { max-width: 760px; }
 @media (min-width: 900px) {
-  #app:not([hidden]) { grid-template-columns: 1fr 1fr; align-items: start; }
+  #app:not([hidden]) { grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; align-items: start; }
   #log-card { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 16px; }
   #log { max-height: calc(100vh - 120px); }
 }
