@@ -33,6 +33,20 @@ Built at Supabase Builder Day, Toronto, 10 December 2026.
 
 Details: no-op updates aren't recorded, `updated_at` is ignored, and deleting a user (erasure) cascades cleanly.
 
+## Security
+- **Row-level security on every table.** `todos`, `profiles` and `history` all have RLS on; logged-out visitors (`anon`) can read and change nothing.
+- **Tamper-proof history.** Clients can only *read* `history`: insert, update and delete are revoked. The only writer is the trigger, so nobody can fake or erase the change log, not even the "AI agent".
+- **Who did it comes from the server.** The actor is taken from `auth.uid()` inside the trigger, never from the browser, so a change can't be blamed on someone else.
+- **You can only edit your own name.** `profiles` policies check `id = auth.uid()`.
+- **Locked-down functions.** The trigger and `undo_after` are `security definer` with a fixed `search_path`; `undo_after` can only be run by signed-in users (revoked from `public` and `anon`).
+- **Private photos.** The `notes-files` bucket is private (images only, 5 MB max); photos are shown through signed URLs that expire after 1 hour, and only signed-in users can upload or delete.
+- **Input limits.** Titles are 1–200 characters and names 1–40, enforced by database `check` constraints, not just the form.
+- **No secrets in the repo.** Only the Project URL and the **publishable** key are in `web/config.js`; the secret key and database password are never used by the app.
+- **Safe rendering.** Everything users type is HTML-escaped before it is shown, so a to-do can't inject a script.
+- **Data retention.** `pg_cron` deletes history older than 30 days, and the bucket lifecycle expires old photo versions; deleting a user cascades their data away.
+
+By design this is a *shared* board: every signed-in person can edit every to-do. That's what makes the change log and Undo worth having.
+
 ## Run it yourself
 1. New Supabase project → run [`supabase/time_machine.sql`](supabase/time_machine.sql) in the SQL Editor.
 2. Auth → allow anonymous sign-ins. Storage → private bucket `notes-files`, image/*, 5 MB, versioning on.
