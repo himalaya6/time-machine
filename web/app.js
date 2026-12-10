@@ -174,7 +174,10 @@ $("agent").addEventListener("click", async () => {
   $("agent").disabled = true;
   // The "agent" means well: it deletes finished items and "tidies" every title.
   for (const t of todos) {
-    if (t.done) await db.from("todos").delete().eq("id", t.id);
+    if (t.done) {
+      if (t.photo_path) await db.storage.from(C.bucket).remove([t.photo_path]);
+      await db.from("todos").delete().eq("id", t.id);
+    }
     else await db.from("todos").update({ title: t.title.toUpperCase() + " (tidied by AI)" }).eq("id", t.id);
   }
   await loadHistory();
@@ -193,11 +196,28 @@ $("undo").addEventListener("click", async () => {
   $("undo").disabled = false;
   if (error) return alertMsg("Undo failed: " + error.message);
   lastAgentCutoff = null;
-  $("undo-text").textContent = `Restored ${data} to-do${data === 1 ? "" : "s"}. Everything is back.`;
+  await loadTodos();
+  const photos = await restorePhotos();
+  $("undo-text").textContent = `Restored ${data} to-do${data === 1 ? "" : "s"}${photos ? ` and ${photos} photo${photos === 1 ? "" : "s"}` : ""}. Everything is back.`;
   $("undo").hidden = true;
-  setTimeout(() => { $("undo-banner").hidden = true; }, 4000);
-  loadTodos();
+  setTimeout(() => { $("undo-banner").hidden = true; }, 5000);
 });
+
+// Storage Versioning: a deleted photo leaves a delete marker; removing the marker brings it back.
+async function restorePhotos() {
+  let n = 0;
+  for (const t of todos) {
+    if (!t.photo_path) continue;
+    const { data } = await db.storage.from(C.bucket).listV2({ prefix: t.photo_path, exactMatch: true, deleteMarkers: "only" });
+    const markers = (data?.objects || []).filter((o) => o.is_delete_marker && o.version);
+    if (!markers.length) continue;
+    await db.storage.from(C.bucket).remove(markers.map((o) => ({ path: t.photo_path, versionId: o.version })));
+    delete photoUrls[t.photo_path];
+    n++;
+  }
+  if (n) { await signPhotos(); renderTodos(); }
+  return n;
+}
 
 // ---------- timeline slider ----------
 function setupSlider() {
@@ -245,7 +265,8 @@ $("rewind").addEventListener("click", async () => {
   $("undo").hidden = true; $("undo-banner").hidden = false;
   setTimeout(() => { $("undo-banner").hidden = true; }, 4000);
   $("slider").value = $("slider").max;
-  loadTodos();
+  await loadTodos();
+  await restorePhotos();
 });
 
 start();
