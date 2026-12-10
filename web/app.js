@@ -135,7 +135,7 @@ $("add-form").addEventListener("submit", async (e) => {
     const { error } = await db.storage.from(C.bucket).upload(photo_path, file);
     if (error) { alertMsg("Photo upload failed: " + error.message); photo_path = null; }
   }
-  $("title").value = ""; $("photo").value = "";
+  $("title").value = ""; $("photo").value = ""; photoPicked();
   await db.from("todos").insert({ title, photo_path });
 });
 
@@ -161,7 +161,7 @@ function describe(h) {
 
 function renderLog(flashId) {
   $("log").innerHTML = history.map((h) => `
-    <li class="${h.id === flashId ? "flash" : ""}">
+    <li class="${h.id === flashId ? "flash" : ""}${h.id === flashId && h.op === "DELETE" ? " del" : ""}">
       <span class="op ${h.op}">${h.op}</span><b>${esc(h.actor_name)}</b> ${describe(h)}
       <div class="meta">#${h.id} · ${ago(h.at)}</div>
     </li>`).join("") || `<li class="meta">No changes yet. Everything you do shows up here, live.</li>`;
@@ -270,3 +270,11 @@ $("rewind").addEventListener("click", async () => {
 });
 
 start();
+
+// Photo button: show when a photo is picked.
+function photoPicked() {
+  const f = $("photo").files[0];
+  $("photo-label").classList.toggle("has", !!f);
+  $("photo-text").textContent = f ? "📷 1 photo" : "📷 Photo";
+}
+$("photo").addEventListener("change", photoPicked);

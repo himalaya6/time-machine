@@ -29,7 +29,7 @@
     <h2>Shared to-dos <small id="me"></small></h2>
     <form id="add-form" class="row">
       <input id="title" maxlength="200" required placeholder="Add a to-do…" autocomplete="off">
-      <input id="photo" type="file" accept="image/*" title="Optional photo">
+      <label class="photo" id="photo-label"><span id="photo-text">📷 Photo</span><input id="photo" type="file" accept="image/*" title="Optional photo"></label>
       <button type="submit">Add</button>
     </form>
     <ul id="todos"></ul>
@@ -51,8 +51,8 @@
     </div>
   </section>
 
-  <section class="card">
-    <h2>Change log <small>live</small></h2>
+  <section class="card" id="log-card">
+    <h2>Change log <small><span class="dot"></span>live</small></h2>
     <ol id="log"></ol>
   </section>
 </main>
