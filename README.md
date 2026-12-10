@@ -4,7 +4,13 @@
 
 **Live demo:** https://supabase-time-machine.netlify.app. Open it, type a name, change something, and watch yourself appear in the change log.
 
-![Screenshot](screenshot.png)
+**Join:** pick a name, no sign-up.
+
+![Join screen](screenshot-join.png)
+
+**Board:** to-dos over time (drag back to any moment), shared to-dos, and a live log of every change.
+
+![Board with timeline and change log](screenshot.png)
 
 Built at Supabase Builder Day, Toronto, 10 December 2026.
 
