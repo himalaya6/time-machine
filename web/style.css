@@ -20,7 +20,19 @@ button { background: #3ecf8e; color: #0b2216; border: 0; font-weight: 600; curso
 button:disabled { opacity: .45; cursor: default; }
 button.ghost { background: transparent; color: #a0a0a0; border: 1px solid #3a3a3a; font-weight: 400; padding: 4px 8px; }
 button.danger { background: #f25f5c; color: #fff; }
-#join-form label { display: block; margin-bottom: 6px; }
+#join { max-width: 440px; margin: 32px auto; padding: 28px; text-align: center;
+  background: radial-gradient(circle at 50% 0, #1f3b2e 0, #1c1c1c 60%); border-color: #2f4a3c; }
+.join-hero { font-size: 3rem; line-height: 1; }
+.join-title { font-size: 1.6rem; margin: 10px 0 16px; }
+.join-points { list-style: none; padding: 0; margin: 0 auto 22px; text-align: left; display: inline-block; color: #c8c8c8; }
+.join-points li { padding: 4px 0; }
+.join-points span { display: inline-block; width: 1.6em; }
+#join-form { text-align: left; }
+#join-form label { display: block; margin-bottom: 6px; color: #a0a0a0; font-size: .9rem; }
+#join-form input { width: 100%; font-size: 1.1rem; padding: 12px 14px; margin-bottom: 10px; }
+#join-form input:focus { outline: 2px solid #3ecf8e; border-color: transparent; }
+#join-form button { width: 100%; font-size: 1.05rem; padding: 12px; }
+.join-hint { color: #777; font-size: .82rem; margin: 14px 0 0; }
 
 #todos { list-style: none; padding: 0; margin: 12px 0; }
 #todos li { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid #2a2a2a; }
@@ -57,7 +69,7 @@ input[type=checkbox] { accent-color: #3ecf8e; width: 18px; height: 18px; }
 @keyframes pulse { 50% { opacity: .3; } }
 #app:not([hidden]) { display: grid; gap: 16px; grid-template-columns: 1fr; }
 #app .card { margin: 0; }
-#join { max-width: 760px; }
+
 @media (min-width: 900px) {
   #app:not([hidden]) { grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; align-items: start; }
   #log-card { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 16px; }
