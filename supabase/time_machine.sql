@@ -1,4 +1,5 @@
 -- Supabase Time Machine: run once in the SQL Editor (Cmd+Enter).
+create extension if not exists pg_cron;
 -- Shared to-do board + a history table filled by a trigger, protected by RLS,
 -- streamed with Realtime, and an undo function that rewinds rows.
 
@@ -88,7 +89,7 @@ create trigger todos_history after insert or update or delete on public.todos
 -- Undo: put every row changed after history id `cutoff` back the way it was then.
 -- Uses history ids, not client clocks. Returns the number of rows restored.
 create or replace function public.undo_after(cutoff bigint) returns int
-language plpgsql security invoker set search_path = public as $$
+language plpgsql security definer set search_path = public as $$
 declare
   r record;
   n int := 0;
@@ -139,3 +140,4 @@ create policy "photos write" on storage.objects for insert to authenticated
 drop policy if exists "photos delete" on storage.objects;
 create policy "photos delete" on storage.objects for delete to authenticated
   using (bucket_id = 'notes-files');
+revoke execute on function public.undo_after(bigint) from public, anon;

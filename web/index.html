@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supabase Time Machine</title>
+<meta name="description" content="Git blame for your Supabase database: a live change log of every insert, update and delete, and one-click Undo when an AI agent goes rogue.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⏳</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>⏳ Supabase Time Machine</h1>
+  <p class="tag">Git blame for your database. Every change, live, with who and what it was before.</p>
+</header>
+
+<section id="join" class="card">
+  <form id="join-form">
+    <label for="name">Your name</label>
+    <div class="row">
+      <input id="name" maxlength="40" required placeholder="e.g. Sam" autocomplete="off">
+      <button type="submit">Join the board</button>
+    </div>
+  </form>
+</section>
+
+<main id="app" hidden>
+  <section class="card">
+    <h2>Shared to-dos <small id="me"></small></h2>
+    <form id="add-form" class="row">
+      <input id="title" maxlength="200" required placeholder="Add a to-do…" autocomplete="off">
+      <input id="photo" type="file" accept="image/*" title="Optional photo">
+      <button type="submit">Add</button>
+    </form>
+    <ul id="todos"></ul>
+    <div class="row actions">
+      <button id="agent" class="danger">Let the AI agent tidy up</button>
+    </div>
+    <div id="undo-banner" class="banner" hidden>
+      <span id="undo-text"></span>
+      <button id="undo">Undo</button>
+    </div>
+  </section>
+
+  <section class="card" id="timeline-card">
+    <h2>Timeline</h2>
+    <input id="slider" type="range" min="0" max="0" value="0">
+    <div class="row">
+      <span id="slider-text">Now</span>
+      <button id="rewind" disabled>Rewind</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Change log <small>live</small></h2>
+    <ol id="log"></ol>
+  </section>
+</main>
+
+<footer>Built on Supabase: Postgres trigger, RLS, Realtime, Storage Versioning, pg_cron.</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
