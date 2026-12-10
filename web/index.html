@@ -6,12 +6,20 @@
 <title>Supabase Time Machine</title>
 <meta name="description" content="Git blame for your Supabase database: a live change log of every insert, update and delete, and one-click Undo when an AI agent goes rogue.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⏳</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <h1>⏳ Supabase Time Machine</h1>
-  <p class="tag">Git blame for your database. Every change, live, with who and what it was before.</p>
+  <div>
+    <h1>⏳ Supabase Time Machine</h1>
+    <p class="tag">Every change to your database, who made it, and a way back.</p>
+  </div>
+  <div class="stats" id="stats" hidden>
+    <div class="stat"><b id="s-changes">0</b><span>changes logged</span></div>
+    <div class="stat"><b id="s-people">0</b><span><span class="dot"></span>people</span></div>
+  </div>
 </header>
 
 <section id="join" class="card">
@@ -31,6 +39,15 @@
 </section>
 
 <main id="app" hidden>
+  <section class="card" id="timeline-card">
+    <div class="trackhead">
+      <p id="slider-text">Drag the white line left to pick a time to go back to.</p>
+      <button id="rewind" disabled>Go back to this moment</button>
+    </div>
+    <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Number of to-dos over time"></svg></div>
+    <div class="legend"><span style="--c:#3ecf8e">Number of to-dos over time</span><span style="--c:#f25f5c">AI agent</span><span style="--c:#a58bff">Restored</span></div>
+  </section>
+
   <section class="card">
     <h2>Shared to-dos <small id="me"></small></h2>
     <form id="add-form" class="row">
@@ -48,17 +65,9 @@
     </div>
   </section>
 
-  <section class="card" id="timeline-card">
-    <h2>Timeline</h2>
-    <input id="slider" type="range" min="0" max="0" value="0">
-    <div class="row">
-      <span id="slider-text">Now</span>
-      <button id="rewind" disabled>Rewind</button>
-    </div>
-  </section>
 
   <section class="card" id="log-card">
-    <h2>Change log <small><span class="dot"></span>live</small></h2>
+    <h2>What changed <small><span class="dot"></span>live</small></h2>
     <ol id="log"></ol>
   </section>
 </main>

@@ -17,6 +17,9 @@ const ago = (t) => {
   if (s < 3600) return `${Math.round(s / 60)}m ago`;
   return new Date(t).toLocaleTimeString();
 };
+const clock = (t) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const secs = (t) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
+const when = (t) => `${new Date(t).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}, ${clock(t)}`;
 
 // ---------- join ----------
 async function start() {
@@ -61,6 +64,7 @@ async function loadTodos() {
   todos = data || [];
   await signPhotos();
   renderTodos();
+  draw();
 }
 async function loadHistory() {
   const { data } = await db.from("history").select("*").order("id", { ascending: false }).limit(200);
@@ -174,13 +178,17 @@ function renderLog(flashId) {
   $("log").innerHTML = history.map((h, i) => {
     const rb = isRollback(h, i);
     const op = rb ? "ROLLBACK" : h.op;
+    const label = { INSERT: "Added", UPDATE: "Edited", DELETE: "Deleted", ROLLBACK: "⏪ Restored" }[op];
     const what = rb && h.op === "INSERT" ? `restored “${esc(h.new_row?.title)}”` : describe(h);
     return `
     <li class="${h.id === flashId ? "flash" : ""}${h.id === flashId && h.op === "DELETE" ? " del" : ""}">
-      <span class="op ${op}">${rb ? "⏪ " : ""}${op}</span><b>${esc(h.actor_name)}</b> ${what}
-      <div class="meta">#${h.id} · ${ago(h.at)}</div>
+      <span class="op ${op}">${label}</span><b>${esc(h.actor_name)}</b> ${what}
+      <div class="meta">#${h.id} · ${when(h.at)} · ${ago(h.at)}</div>
     </li>`;
   }).join("") || `<li class="meta">No changes yet. Everything you do shows up here, live.</li>`;
+  $("stats").hidden = !history.length;
+  $("s-changes").textContent = history.length >= 200 ? "200+" : history.length;
+  $("s-people").textContent = new Set(history.map((h) => h.actor_name)).size;
 }
 setInterval(() => { if (history.length) renderLog(); }, 30000);
 
@@ -235,15 +243,65 @@ async function restorePhotos() {
   return n;
 }
 
-// ---------- timeline slider ----------
-function setupSlider() {
-  const s = $("slider");
-  const atEnd = +s.value === +s.max;
-  s.max = history.length;
-  if (atEnd) s.value = s.max;
+// ---------- timeline chart: number of to-dos over time ----------
+let headIdx = null;   // index into chrono(); null = now
+const fig = $("fig"), svg = $("svg");
+const M = { l: 24, r: 10, t: 30, b: 30 };
+const chrono = () => [...history].reverse();
+// Changes within 3 seconds share one step, so a burst (the AI agent, an Undo) is one sudden jump.
+function slotsOf(ch) { const out = []; let k = 0; ch.forEach((h, i) => { if (i && new Date(h.at) - new Date(ch[i - 1].at) > 3000) k++; out.push(k); }); return out; }
+// Walk back from today's count: an insert added one, a delete removed one.
+function countsOf(ch) { let c = todos.length; const out = []; for (let i = ch.length - 1; i >= 0; i--) { out[i] = Math.max(0, c); if (ch[i].op === "INSERT") c--; else if (ch[i].op === "DELETE") c++; } return out; }
+const isAgent = (h) => h.op === "UPDATE" && /\(tidied by AI\)$/.test(h.new_row?.title || "") && !/\(tidied by AI\)$/.test(h.old_row?.title || "");
+function draw() {
+  const W = fig.clientWidth, H = fig.clientHeight, ch = chrono(), n = ch.length;
+  if (!W) return;
+  if (!n) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="14" fill="#8f8f8f">Changes will draw a line here.</text>`; return; }
+  const sl = slotsOf(ch), last = sl[n - 1], counts = countsOf(ch);
+  const x = (j) => M.l + (W - M.l - M.r) * (last ? sl[j] / (last + 0.8) : 0.5);
+  const max = Math.max(4, ...counts), base = H - M.b, y = (c) => base - (base - M.t) * c / max;
+  const rbAt = (j) => isRollback(ch[j], n - 1 - j);
+  let d = `M${x(0)},${y(counts[0])}`;
+  for (let j = 1; j < n; j++) d += ` H${x(j)} V${y(counts[j])}`;
+  d += ` H${W - M.r}`;
+  const fade = headIdx !== null ? `<rect x="${x(headIdx)}" y="0" width="${W - x(headIdx)}" height="${H}" fill="#1c1c1c" opacity=".7"/>` : "";
+  let dots = "", agentSlot = -1, undoSlot = -1;
+  ch.forEach((h, j) => { if (isAgent(h)) agentSlot = sl[j]; });
+  ch.forEach((h, j) => { if (agentSlot >= 0 && sl[j] > agentSlot && rbAt(j)) { if (undoSlot < 0) undoSlot = sl[j]; } });
+  for (let j = 0; j < n; j++) {
+    if (j < n - 1 && sl[j + 1] === sl[j]) continue;
+    const c = sl[j] === agentSlot ? "#f25f5c" : rbAt(j) ? "#a58bff" : "#3ecf8e";
+    dots += `<circle cx="${x(j)}" cy="${y(counts[j])}" r="4.5" fill="${c}" stroke="#1c1c1c" stroke-width="2"/>`;
+  }
+  let ann = "";
+  const firstOf = (k) => sl.indexOf(k);
+  if (agentSlot >= 0) { const j = sl.lastIndexOf(agentSlot); ann += `<text x="${x(j) - 8}" y="${y(counts[j]) - 10}" text-anchor="end" font-size="13" font-weight="600" fill="#f25f5c">AI agent</text>`; }
+  if (undoSlot >= 0) { const j = sl.lastIndexOf(undoSlot); ann += `<text x="${x(j) + 8}" y="${y(counts[j]) + 18}" font-size="13" font-weight="600" fill="#a58bff">Undo</text>`; }
+  let ticks = "", lastX = -1e9, lastLabel = "";
+  for (let k = 0; k <= last; k++) {
+    const j = firstOf(k), tx = x(j);
+    if (tx - lastX < 70 || tx > W - 40) continue;
+    lastX = tx; let lab = clock(ch[j].at); if (lab === lastLabel) lab = secs(ch[j].at); lastLabel = clock(ch[j].at);
+    ticks += `<line x1="${tx}" x2="${tx}" y1="${base}" y2="${base + 5}" stroke="#666"/><text x="${tx}" y="${base + 20}" text-anchor="middle" font-size="12" fill="#8f8f8f">${esc(lab)}</text>`;
+  }
+  const hj = headIdx ?? n - 1, hx = headIdx !== null ? x(headIdx) : W - M.r - 2, hc = counts[hj];
+  const tag = `${headIdx !== null ? clock(ch[headIdx].at) : "Now"} · ${hc} to-do${hc === 1 ? "" : "s"}`;
+  svg.innerHTML = `
+    <line x1="${M.l}" x2="${W - M.r}" y1="${base}" y2="${base}" stroke="#333"/>
+    <text x="0" y="${y(max) + 4}" font-size="12" fill="#8f8f8f">${max}</text><text x="0" y="${base + 4}" font-size="12" fill="#8f8f8f">0</text>
+    <path d="${d} V${base} H${x(0)} Z" fill="#3ecf8e" opacity=".12"/><path d="${d}" fill="none" stroke="#3ecf8e" stroke-width="2.5" stroke-linejoin="round"/>
+    ${dots}${fade}${ann}${ticks}
+    <line x1="${hx}" x2="${hx}" y1="22" y2="${base}" stroke="#ededed" stroke-width="2"/>
+    <rect x="${Math.min(Math.max(hx - 70, 0), W - 140)}" y="0" width="140" height="22" rx="5" fill="#ededed"/>
+    <text x="${Math.min(Math.max(hx, 70), W - 70)}" y="15" text-anchor="middle" font-size="12" font-weight="600" fill="#121212">${esc(tag)}</text>`;
+}
+const chartRO = new ResizeObserver(draw); chartRO.observe(fig);
+
+function setupSlider() {   // called whenever history changes
+  if (headIdx !== null && headIdx >= history.length) headIdx = null;
   updateSlider();
 }
-// Rows that would really differ from now if we rewound to before history entry index i.
+// Rows that would really differ from now if we rewound to just after history id `cutoff`.
 function rowsToRewind(cutoff) {
   const firstAfter = new Map();
   for (const h of [...history].reverse()) if (h.id > cutoff && !firstAfter.has(h.row_id)) firstAfter.set(h.row_id, h);
@@ -256,33 +314,43 @@ function rowsToRewind(cutoff) {
   }
   return n;
 }
-function sliderCutoff() {
-  const s = $("slider"), back = +s.max - +s.value;
-  if (back === 0) return null;
-  return history[back]?.id ?? 0;   // history is newest first
-}
+function sliderCutoff() { return headIdx === null ? null : chrono()[headIdx]?.id ?? null; }
 function updateSlider() {
   const cutoff = sliderCutoff();
-  if (cutoff === null) { $("slider-text").textContent = "Now"; $("rewind").disabled = true; return; }
-  const entry = history.find((h) => h.id === cutoff);
+  if (cutoff === null) { $("slider-text").textContent = "Drag the white line left to pick a time to go back to."; $("rewind").disabled = true; draw(); return; }
+  const entry = chrono()[headIdx];
   const n = rowsToRewind(cutoff);
-  const when = entry ? `just after #${entry.id} (${ago(entry.at)})` : "the very beginning";
-  $("slider-text").textContent = `Back to ${when}: ${n} to-do${n === 1 ? "" : "s"} would change.`;
+  $("slider-text").innerHTML = `Go back to <b>${esc(when(entry.at))}</b> (${esc(ago(entry.at))}): <b>${n} to-do${n === 1 ? "" : "s"}</b> would change.`;
   $("rewind").disabled = n === 0;
+  draw();
 }
-$("slider").addEventListener("input", updateSlider);
+function pickAt(clientX) {
+  const ch = chrono(), n = ch.length; if (!n) return;
+  const r = fig.getBoundingClientRect(), sl = slotsOf(ch), last = sl[n - 1];
+  const f = (clientX - r.left - M.l) / (r.width - M.l - M.r);
+  const want = Math.max(0, Math.min(last, Math.round(f * (last + 0.8))));
+  const j = sl.lastIndexOf(want);
+  headIdx = want === last ? null : j;
+  updateSlider();
+}
+let dragging = false;
+fig.addEventListener("pointerdown", (e) => { dragging = true; fig.setPointerCapture(e.pointerId); pickAt(e.clientX); });
+fig.addEventListener("pointermove", (e) => { if (dragging) pickAt(e.clientX); });
+fig.addEventListener("pointerup", () => { dragging = false; });
+fig.addEventListener("pointercancel", () => { dragging = false; });
 $("rewind").addEventListener("click", async () => {
   const cutoff = sliderCutoff();
   if (cutoff === null) return;
   $("rewind").disabled = true;
   const { data, error } = await db.rpc("undo_after", { cutoff });
-  if (error) return alertMsg("Rewind failed: " + error.message);
-  $("undo-text").textContent = `Rewound ${data} to-do${data === 1 ? "" : "s"}.`;
+  if (error) return alertMsg("Going back failed: " + error.message);
+  $("undo-text").textContent = `Went back in time: ${data} to-do${data === 1 ? "" : "s"} changed.`;
   $("undo").hidden = true; $("undo-banner").hidden = false;
   setTimeout(() => { $("undo-banner").hidden = true; }, 4000);
-  $("slider").value = $("slider").max;
+  headIdx = null;
   await loadTodos();
   await restorePhotos();
+  updateSlider();
 });
 
 start();
