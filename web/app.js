@@ -159,12 +159,28 @@ function describe(h) {
   }).join(", ");
 }
 
+// A rollback (written by Undo/Rewind) puts a row back exactly as it was before an earlier change:
+// an INSERT that brings back a deleted row, or an UPDATE that returns to the previous state.
+const same = (a, b) => !!a && !!b && a.title === b.title && a.done === b.done && (a.photo_path || null) === (b.photo_path || null);
+function isRollback(h, i) {
+  if (h.op === "DELETE") return false;
+  const prev = history.slice(i + 1).find((e) => e.row_id === h.row_id);
+  if (!prev) return false;
+  if (h.op === "INSERT") return prev.op === "DELETE";
+  return prev.op === "UPDATE" && same(h.new_row, prev.old_row);
+}
+
 function renderLog(flashId) {
-  $("log").innerHTML = history.map((h) => `
+  $("log").innerHTML = history.map((h, i) => {
+    const rb = isRollback(h, i);
+    const op = rb ? "ROLLBACK" : h.op;
+    const what = rb && h.op === "INSERT" ? `restored “${esc(h.new_row?.title)}”` : describe(h);
+    return `
     <li class="${h.id === flashId ? "flash" : ""}${h.id === flashId && h.op === "DELETE" ? " del" : ""}">
-      <span class="op ${h.op}">${h.op}</span><b>${esc(h.actor_name)}</b> ${describe(h)}
+      <span class="op ${op}">${rb ? "⏪ " : ""}${op}</span><b>${esc(h.actor_name)}</b> ${what}
       <div class="meta">#${h.id} · ${ago(h.at)}</div>
-    </li>`).join("") || `<li class="meta">No changes yet. Everything you do shows up here, live.</li>`;
+    </li>`;
+  }).join("") || `<li class="meta">No changes yet. Everything you do shows up here, live.</li>`;
 }
 setInterval(() => { if (history.length) renderLog(); }, 30000);
 

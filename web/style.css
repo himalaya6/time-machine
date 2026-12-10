@@ -53,6 +53,7 @@ button.danger { background: #f25f5c; color: #fff; }
 #log .INSERT { background: #1f4d36; color: #7ff0b8; }
 #log .UPDATE { background: #3d3a14; color: #f2e27a; }
 #log .DELETE { background: #4d1f1f; color: #ff9b9b; }
+#log .ROLLBACK { background: #33265a; color: #c9b5ff; }
 #log .diff { color: #a0a0a0; font-family: ui-monospace, monospace; font-size: .82rem; }
 #log .diff del { color: #ff9b9b; }
 #log .diff ins { color: #7ff0b8; text-decoration: none; }
